@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090515">
+<title>高婕天天开心 · 粉色星河圣诞树</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090515}
+body{font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:#fff}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 60% 48%,transparent 28%,rgba(5,2,16,.42) 100%)}
+.message{position:fixed;left:7.5%;top:43%;transform:translateY(-50%);opacity:0;animation:appear 3.5s ease 1.2s forwards;text-shadow:0 0 12px #ff79c7,0 0 35px #e95cae;pointer-events:none}
+.message h1{margin:0;font-size:clamp(25px,4.3vw,64px);font-weight:600;letter-spacing:.12em;white-space:nowrap}
+.message p{margin:18px 0 0 5px;font-size:clamp(9px,1.05vw,15px);letter-spacing:.32em;color:#f5c8df}
+.hint{position:fixed;bottom:22px;left:0;right:0;text-align:center;color:#d9bad2aa;font-size:11px;letter-spacing:.18em;pointer-events:none}
+@keyframes appear{to{opacity:1}}
+@media(max-width:650px){.message{left:50%;top:13%;transform:translateX(-50%);text-align:center}.message p{margin-top:9px}.hint{bottom:12px}}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas><div class="vignette"></div>
+<div class="message"><h1>高婕天天开心</h1><p>MAY YOUR DAYS SHINE</p></div>
+<div class="hint">A LITTLE GALAXY MADE FOR YOU ✦</div>
+<script>
+(()=>{
+const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d',{alpha:false});
+let w=0,h=0,dpr=1, start=performance.now(),last=0;
+const TAU=Math.PI*2, colors=['#ff72c6','#e8ad91','#fff2fa'];
+const rand=(a,b)=>a+Math.random()*(b-a), pick=()=>colors[(Math.random()*3)|0];
+let stars=[],ground=[],tree=[],dust=[],trails=[];
+function resize(){
+ dpr=Math.min(window.devicePixelRatio||1,2);
+ w=innerWidth;h=innerHeight;canvas.width=Math.floor(w*dpr);canvas.height=Math.floor(h*dpr);
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ const scale=Math.min(w/1100,h/720),cx=w*(w<650?.5:.62),base=h*.865,treeH=Math.min(h*.56, w<650?h*.47: h*.56),baseR=Math.min(w*.105,145);
+ stars=Array.from({length:Math.floor(w*h/1100)},()=>({x:rand(0,w),y:rand(0,h),r:rand(.4,1.6),p:rand(0,TAU),s:rand(.4,2)}));
+ ground=Array.from({length:Math.min(3600,Math.floor(w*h/260))},()=>({a:rand(0,TAU),r:Math.random()**.62*Math.min(w*.245,baseR*2.5),sz:rand(.5,1.8),p:rand(0,TAU),c:pick()}));
+ tree=Array.from({length:Math.min(3300,Math.floor(w*h/230))},()=>{let y=Math.random();return {y,a:y*8.2*TAU+rand(-.15,.15),r:baseR*(1-y)**.78+rand(-2,2),sz:rand(.6,1.8),p:rand(0,TAU),c:pick()};});
+ dust=Array.from({length:Math.min(1800,Math.floor(w*h/420))},()=>{let y=Math.random();return {y,a:rand(0,TAU),r:Math.sqrt(Math.random())*baseR*(1-y)**.78,sz:rand(.4,1.2),p:rand(0,TAU),c:pick()};});
+ window.layout={cx,base,treeH};
+}
+function glow(x,y,r,color,a=1){
+ ctx.globalAlpha=a;ctx.shadowBlur=r*5;ctx.shadowColor=color;ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.shadowBlur=0;
+}
+function frame(now){
+ const t=(now-start)/1000,dt=Math.min(.04,(now-last)/1000||0);last=now;
+ const {cx,base,treeH}=layout,progress=Math.min(1,t/9),reveal=progress*progress*(3-2*progress);
+ ctx.globalAlpha=1;ctx.fillStyle='rgba(7,4,19,.30)';ctx.fillRect(0,0,w,h);
+ // subtle nebula glow
+ const bg=ctx.createRadialGradient(cx,base-treeH*.55,5,cx,base-treeH*.55,Math.max(w,h)*.65);
+ bg.addColorStop(0,'rgba(105,35,91,.13)');bg.addColorStop(1,'rgba(8,4,22,0)');
+ ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+ for(const s of stars){let a=.25+.65*(.5+.5*Math.sin(t*s.s+s.p));glow(s.x,s.y,s.r,'#f6d9ef',a*.65);}
+ // ground galaxy vortex
+ for(const p of ground){let a=p.a+t*(.22)+p.r*.0009,r=p.r*(.94+.06*Math.sin(t*.8+p.p));let x=cx+Math.cos(a)*r,y=base+Math.sin(a)*r*.22;glow(x,y,p.sz,p.c,.24+.48*(.5+.5*Math.sin(t*2+p.p)));}
+ // orbital rings
+ ctx.save();ctx.translate(cx,base);ctx.scale(1,.22);for(let i=0;i<6;i++){ctx.beginPath();ctx.ellipse(0,0,65+i*34,65+i*34,0,t*.12+i*.2,TAU+t*.12+i*.2);ctx.strokeStyle=`rgba(255,165,220,${.08+i*.012})`;ctx.lineWidth=1.2;ctx.stroke();}ctx.restore();
+ // ascending spiral strands
+ for(let strand=0;strand<2;strand++){ctx.beginPath();let n=Math.max(2,Math.floor(950*reveal));for(let i=0;i<n;i++){let y=i/(949)*reveal,a=y*8.2*TAU+strand*Math.PI-t*.35,r=Math.min(w*.105,145)*(1-y)**.78,x=cx+Math.cos(a)*r,yy=base-y*treeH;i?ctx.lineTo(x,yy):ctx.moveTo(x,yy);}ctx.strokeStyle=strand?'rgba(255,184,220,.62)':'rgba(255,235,247,.72)';ctx.lineWidth=strand?2.5:1.4;ctx.shadowBlur=18;ctx.shadowColor='#ff8bce';ctx.stroke();ctx.shadowBlur=0;}
+ // tree particles and short glowing tails
+ for(const p of tree){if(p.y>reveal)continue;let a=p.a-t*.35,x=cx+Math.cos(a)*p.r,y=base-p.y*treeH,pulse=.45+.55*(.5+.5*Math.sin(t*3+p.p));ctx.globalAlpha=.25+.7*pulse;ctx.strokeStyle=p.c;ctx.lineWidth=p.sz*.8;ctx.beginPath();ctx.moveTo(x,y+5*p.sz);ctx.lineTo(x,y);ctx.stroke();glow(x,y,p.sz*(.7+.55*pulse),p.c,.65);}
+ for(const p of dust){if(p.y>reveal)continue;let a=p.a-t*.1,x=cx+Math.cos(a)*p.r,y=base-p.y*treeH;glow(x,y,p.sz,p.c,.28+.5*(.5+.5*Math.sin(t*2+p.p)));}
+ // tree topper
+ if(reveal>.995){let pulse=1+.2*Math.sin(t*4),x=cx,y=base-treeH-7;glow(x,y,4*pulse,'#fff4fb',1);ctx.strokeStyle='rgba(255,235,250,.85)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x-18,y);ctx.lineTo(x+18,y);ctx.moveTo(x,y-18);ctx.lineTo(x,y+18);ctx.stroke();}
+ ctx.globalAlpha=1;
+ requestAnimationFrame(frame);
+}
+resize();window.addEventListener('resize',resize);requestAnimationFrame(frame);
+})();
+</script>
+</body></html>
